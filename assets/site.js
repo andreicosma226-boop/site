@@ -558,6 +558,8 @@ const Hero = (() => {
   const sec = $('.hero'), canvas = $('.hero__gl'), title = $('.hero__title');
   if (!sec || !canvas || !title) return { layout() {}, update() {}, start() {} };
   const fades = $$('[data-hero-fade]');
+  const stage = $('.hero__stage') || sec;
+  let stageH = stage.offsetHeight || vh;
   const g = makeGL(canvas, HERO_FS);
   if (!g) doc.classList.add('no-gl'); else g.maxDpr = 2;
   /* the shadow on the backdrop is very soft: a quarter-resolution pass, refreshed every other frame, looks the same */
@@ -605,6 +607,7 @@ const Hero = (() => {
   }
 
   function layout() {
+    stageH = stage.offsetHeight || vh;
     applied = 0;
     if (g) apply(q);
     const r = canvas.getBoundingClientRect();
@@ -618,7 +621,9 @@ const Hero = (() => {
     /* read layout first, then write styles: no forced reflow inside the frame */
     const r = sec.getBoundingClientRect();
     const cr = g ? canvas.getBoundingClientRect() : null;
-    const p = clamp(-r.top / Math.max(1, r.height - vh));
+    /* progress over the distance the sticky stage travels, measured with the stage's own height, so a phone's
+       address bar showing or hiding does not shorten or jump the animation */
+    const p = clamp(-r.top / Math.max(1, r.height - stageH));
     const wd = (100 - 22 * sstep(0, 0.85, p)).toFixed(1);
     if (wd !== last.wd) { title.style.setProperty('--wd', wd); last.wd = wd; }
     const tf = `translate3d(0,${(-p * 9).toFixed(2)}vh,0)`;
@@ -645,7 +650,7 @@ const Hero = (() => {
     m.on = damp(m.on, on, 2.2, dt);
 
     const e = sstep(0, 1, p);
-    const pr = geo.pr * (1 + 1.7 * e * e);
+    const pr = geo.pr * (1 + (vw < 760 ? 0.95 : 1.7) * e * e);
     const cx = geo.cx * (1 - e), cy = geo.cy * (1 - e);
     const time = reduced ? 6 : t;
 
@@ -657,7 +662,7 @@ const Hero = (() => {
     }
 
     /* fast scroll: lighter frame while moving, full resolution again ~0.3 s after it stops */
-    if (speed > 900) { moving = 1; still = 0; } else if (moving && (still += dt) > 0.3) moving = 0;
+    if (fine && speed > 900) { moving = 1; still = 0; } else if (moving && (still += dt) > 0.3) moving = 0;
     apply(moving ? Math.max(FLOOR, q - 0.2) : q);
 
     g.u2('uRes', g.w, g.h);
@@ -1373,7 +1378,8 @@ addEventListener('resize', () => {
   rT = setTimeout(() => {
     const widthChanged = innerWidth !== vw;
     vw = innerWidth; vh = innerHeight;
-    if (widthChanged || fine) layoutAll(); else { Hero.layout(); Contact.layout(); }
+    /* touch, height-only resize = the address bar; the hero stage is sized in svh and does not change */
+    if (widthChanged || fine) layoutAll(); else Contact.layout();
   }, 140);
 });
 

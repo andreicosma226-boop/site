@@ -438,7 +438,7 @@ main > section,.gallery{position:relative;z-index:1}
   :root{--nav-h:68px}
   .nav__links,.nav__cta{display:none}
   .nav__burger{display:inline-flex}
-  .hero{height:150svh}
+  .hero{height:180svh}
   .hero__stage{min-height:560px}
   .hero__bottom{margin-top:24px}
   .about .label,.manifesto,.stat{grid-column:1 / -1}
